@@ -175,20 +175,20 @@ public class MainActivity extends Activity {
                     JSONObject req = new JSONObject(body);
                     String inputPass = req.optString("password", "");
                     if (currentPass.equals(inputPass)) {
-                        sendResponse(out, "200 OK", "application/json", "{"ok":true}".getBytes(StandardCharsets.UTF_8));
+                        sendResponse(out, "200 OK", "application/json", "{\"ok\":true}".getBytes(StandardCharsets.UTF_8));
                     } else {
-                        sendResponse(out, "401 Unauthorized", "application/json", "{"ok":false,"error":"Password Admin Salah!"}".getBytes(StandardCharsets.UTF_8));
+                        sendResponse(out, "401 Unauthorized", "application/json", "{\"ok\":false,\"error\":\"Password Admin Salah!\"}".getBytes(StandardCharsets.UTF_8));
                     }
                 } else if (requestLine.startsWith("GET /api/config")) {
                     if (!currentPass.equals(authHeader)) {
-                        sendResponse(out, "401 Unauthorized", "application/json", "{"error":"Unauthorized"}".getBytes(StandardCharsets.UTF_8));
+                        sendResponse(out, "401 Unauthorized", "application/json", "{\"error\":\"Unauthorized\"}".getBytes(StandardCharsets.UTF_8));
                     } else {
                         String cfg = prefs.getString("config_json", "{}");
                         sendResponse(out, "200 OK", "application/json", cfg.getBytes(StandardCharsets.UTF_8));
                     }
                 } else if (requestLine.startsWith("POST /api/config")) {
                     if (!currentPass.equals(authHeader)) {
-                        sendResponse(out, "401 Unauthorized", "application/json", "{"error":"Unauthorized"}".getBytes(StandardCharsets.UTF_8));
+                        sendResponse(out, "401 Unauthorized", "application/json", "{\"error\":\"Unauthorized\"}".getBytes(StandardCharsets.UTF_8));
                     } else {
                         prefs.edit().putString("config_json", body).apply();
                         runOnUiThread(() -> {
@@ -196,7 +196,7 @@ public class MainActivity extends Activity {
                                 webView.evaluateJavascript("if(window.reloadFromAndroidBridge) window.reloadFromAndroidBridge();", null);
                             }
                         });
-                        sendResponse(out, "200 OK", "application/json", "{"status":"ok"}".getBytes(StandardCharsets.UTF_8));
+                        sendResponse(out, "200 OK", "application/json", "{\"status\":\"ok\"}".getBytes(StandardCharsets.UTF_8));
                     }
                 } else {
                     byte[] htmlBytes = readAssetBytes("bo.html");
