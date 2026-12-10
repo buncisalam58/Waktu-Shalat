@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Back Office - Pengaturan TV Shalat</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+  body { background: #0f172a; color: #f8fafc; padding: 16px; max-width: 600px; margin: 0 auto; padding-bottom: 85px; }
+  header { text-align: center; padding: 16px 0; border-bottom: 1px solid #1e293b; margin-bottom: 20px; }
+  header h1 { font-size: 20px; color: #10b981; }
+  header p { font-size: 13px; color: #94a3b8; margin-top: 4px; }
+  .card { background: #1e293b; border-radius: 14px; padding: 16px; margin-bottom: 16px; border: 1px solid #334155; }
+  .card h2 { font-size: 14px; color: #fbbf24; margin-bottom: 12px; text-transform: uppercase; letter-spacing: 0.5px; }
+  label { display: block; font-size: 13px; color: #cbd5e1; margin-bottom: 6px; font-weight: 600; }
+  input[type="text"], input[type="password"], textarea, select {
+    width: 100%; padding: 12px; border-radius: 10px; border: 1px solid #475569;
+    background: #0f172a; color: #fff; font-size: 15px; margin-bottom: 14px;
+  }
+  .row-toggle { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #334155; gap: 10px; }
+  .row-toggle:last-child { border-bottom: none; }
+  button {
+    background: #10b981; color: #fff; border: none; padding: 12px 18px; border-radius: 10px;
+    font-size: 15px; font-weight: 700; cursor: pointer; width: 100%;
+  }
+  button.secondary { background: #334155; font-size: 13px; padding: 10px; }
+  button.danger { background: #ef4444; font-size: 12px; padding: 6px 10px; width: auto; }
+  .avatar-preview { width: 72px; height: 72px; border-radius: 50%; object-fit: cover; border: 2px solid #10b981; background: #0f172a; }
+  .slide-item { display: flex; align-items: center; gap: 10px; background: #0f172a; padding: 8px; border-radius: 10px; margin-bottom: 8px; }
+  .slide-item img { width: 64px; height: 42px; object-fit: cover; border-radius: 6px; }
+  .slide-item span { flex: 1; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .save-bar { position: fixed; bottom: 0; left: 0; right: 0; background: #0f172a; padding: 12px 16px; border-top: 1px solid #334155; }
+  .save-bar button { max-width: 600px; margin: 0 auto; display: block; box-shadow: 0 4px 15px rgba(16,185,129,0.4); }
+  #toast { position: fixed; top: 16px; left: 50%; transform: translateX(-50%); background: #10b981; color: #fff; padding: 10px 20px; border-radius: 20px; font-weight: 700; display: none; z-index: 99; }
+</style>
+</head>
+<body>
+
+<div id="toast">Tersimpan ke TV!</div>
+
+<header>
+  <h1>📱 Back Office Jadwal Shalat TV</h1>
+  <p>Kontrol penuh tampilan TV dari HP Anda</p>
+</header>
+
+<div id="loginScreen" class="card" style="margin-top:30px;">
+  <h2>🔒 Login Admin Diperlukan</h2>
+  <p style="font-size:13px; color:#94a3b8; margin-bottom:14px;">Masukkan password admin untuk mengakses pengaturan layar TV. (Password bawaan awal: <b>123456</b>)</p>
+  <label>Password Admin</label>
+  <input type="password" id="loginPasswordInput" placeholder="Masukkan password...">
+  <button type="button" onclick="doLogin()">🔓 Masuk ke Pengaturan</button>
+  <p id="loginError" style="color:#ef4444; font-size:13px; margin-top:10px; text-align:center;"></p>
+</div>
+
+<div id="adminPanel" style="display:none;">
+  <div class="card">
+    <h2>1. Identitas Profil Rumah / Musholla</h2>
+    <label>Nama Pemilik / Keluarga / Musholla</label>
+    <input type="text" id="ownerName" placeholder="Contoh: Kediaman Keluarga H. Ahmad">
+
+    <label>Alamat Lengkap</label>
+    <input type="text" id="ownerAddress" placeholder="Contoh: Jl. Kaliurang Km 5, Sleman">
+
+    <label>Foto Profil Bulat</label>
+    <div style="display:flex; align-items:center; gap:12px; margin-bottom:10px;">
+      <img id="photoPreview" class="avatar-preview">
+      <div style="flex:1; display:flex; flex-direction:column; gap:8px;">
+        <button type="button" class="secondary" onclick="document.getElementById('photoInput').click()">📷 Pilih Foto dari HP</button>
+        <button type="button" class="danger" onclick="removePhoto()">Hapus Foto</button>
+      </div>
+      <input type="file" id="photoInput" accept="image/*" style="display:none" onchange="uploadProfilePhoto(event)">
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>2. Lokasi Jadwal Shalat & Cuaca</h2>
+    <label>Nama Kota / Kabupaten</label>
+    <div style="display:flex; gap:8px;">
+      <input type="text" id="cityInput" placeholder="Contoh: Sleman, Yogyakarta" style="margin-bottom:0;">
+      <button type="button" class="secondary" style="width:auto; white-space:nowrap;" onclick="searchCity()">🔍 Cari</button>
+    </div>
+    <p id="cityStatus" style="font-size:12px; color:#10b981; margin-top:6px;"></p>
+  </div>
+
+  <div class="card">
+    <h2>3. Pilih Suara Adzan & Tema Layar</h2>
+    <label>Suara Adzan / Pengingat Masuk Waktu Shalat</label>
+    <div style="display:flex; gap:8px; margin-bottom:14px;">
+      <select id="adzanSelect" onchange="toggleCustomMp3Box()" style="margin-bottom:0;">
+        <option value="adzan_merdu">🕌 Nada Adzan Merdu (Maqam Hijaz)</option>
+        <option value="bedug_chime">🥁 Bedug & Gema Masjid</option>
+        <option value="soft_bell">🔔 Bel Lembut 3 Nada</option>
+        <option value="custom_mp3">🎵 Upload File MP3 Adzan Sendiri dari HP</option>
+        <option value="off">🔇 Mati (Tanpa Suara)</option>
+      </select>
+      <button type="button" class="secondary" style="width:auto; white-space:nowrap;" onclick="previewAdzanFromPhone()">🔊 Tes</button>
+    </div>
+
+    <div id="customMp3Box" style="display:none; background:#0f172a; padding:12px; border-radius:10px; margin-bottom:14px;">
+      <label>Pilih File Audio MP3 dari HP (Maks. 1.5 MB)</label>
+      <button type="button" class="secondary" onclick="document.getElementById('mp3Input').click()">🎵 Pilih File MP3 Adzan</button>
+      <input type="file" id="mp3Input" accept="audio/*" style="display:none" onchange="uploadCustomMp3(event)">
+      <p id="mp3Status" style="font-size:12px; color:#10b981; margin-top:6px;"></p>
+    </div>
+
+    <div class="row-toggle">
+      <span>Tema Layar TV</span>
+      <select id="themeSelect" style="width:auto; margin-bottom:0;">
+        <option value="dark">🌙 Mode Gelap</option>
+        <option value="light">☀️ Mode Terang</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>4. Running Text (Teks Berjalan Bawah)</h2>
+    <label>Isi Pesan / Pengumuman (Kosongkan jika ingin disembunyikan)</label>
+    <textarea id="runningText" rows="3" placeholder="Ketik pengumuman atau kata mutiara..."></textarea>
+  </div>
+
+  <div class="card">
+    <h2>5. Slideshow Foto di Layar TV</h2>
+    <label>Tambah Foto Slideshow dari Galeri HP (Maks. 6 foto)</label>
+    <input type="text" id="slideCaptionInput" placeholder="Keterangan foto (opsional)...">
+    <button type="button" class="secondary" onclick="document.getElementById('slideInput').click()">➕ Tambah Foto ke Slideshow</button>
+    <input type="file" id="slideInput" accept="image/*" style="display:none" onchange="addSlidePhoto(event)">
+    <div id="slidesList" style="margin-top:12px;"></div>
+  </div>
+
+  <div class="card">
+    <h2>6. Keamanan Password Admin</h2>
+    <label>Ubah Password Admin Back Office</label>
+    <input type="text" id="newAdminPass" placeholder="Minimal 4 karakter (contoh: 123456)">
+  </div>
+
+  <div class="save-bar">
+    <button type="button" onclick="saveToTV()">🚀 Kirim & Terapkan ke Layar TV</button>
+  </div>
+</div>
+
+<audio id="phone-preview-player"></audio>
+
+<script>
+let authPass = sessionStorage.getItem('bo_admin_pass') || '';
+let cfg = {
+  adminPassword: '123456',
+  ownerName: '',
+  ownerAddress: '',
+  city: 'Sleman, Yogyakarta',
+  lat: -7.7156,
+  lon: 110.3556,
+  adzanType: 'adzan_merdu',
+  customAdzanAudio: '',
+  theme: 'dark',
+  photo: '',
+  runningText: '',
+  slides: []
+};
+
+async function doLogin() {
+  const pass = document.getElementById('loginPasswordInput').value.trim();
+  if (!pass) return;
+  try {
+    const res = await fetch('/api/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password: pass })
+    });
+    if (res.ok) {
+      authPass = pass;
+      sessionStorage.setItem('bo_admin_pass', pass);
+      document.getElementById('loginScreen').style.display = 'none';
+      document.getElementById('adminPanel').style.display = 'block';
+      loadFromTV();
+    } else {
+      document.getElementById('loginError').textContent = '❌ Password salah! Coba lagi.';
+    }
+  } catch (e) {
+    document.getElementById('loginError').textContent = '❌ Gagal terhubung ke STB TV.';
+  }
+}
+
+async function loadFromTV() {
+  try {
+    const res = await fetch('/api/config', {
+      headers: { 'X-Admin-Pass': authPass }
+    });
+    if (!res.ok) {
+      sessionStorage.removeItem('bo_admin_pass');
+      document.getElementById('loginScreen').style.display = 'block';
+      document.getElementById('adminPanel').style.display = 'none';
+      return;
+    }
+    const data = await res.json();
+    cfg = { ...cfg, ...data };
+    document.getElementById('ownerName').value = cfg.ownerName || '';
+    document.getElementById('ownerAddress').value = cfg.ownerAddress || '';
+    document.getElementById('cityInput').value = cfg.city || '';
+    document.getElementById('cityStatus').textContent = `Koordinat aktif: ${cfg.lat}, ${cfg.lon}`;
+    document.getElementById('adzanSelect').value = cfg.adzanType || 'adzan_merdu';
+    toggleCustomMp3Box();
+    if (cfg.customAdzanAudio) {
+      document.getElementById('mp3Status').textContent = '✅ File MP3 custom sudah tersimpan di TV';
+    }
+    document.getElementById('themeSelect').value = cfg.theme || 'dark';
+    document.getElementById('runningText').value = cfg.runningText || '';
+    document.getElementById('newAdminPass').value = cfg.adminPassword || authPass;
+    document.getElementById('photoPreview').src = cfg.photo || '';
+    renderSlides();
+  } catch (e) {
+    alert('Gagal memuat pengaturan dari STB TV.');
+  }
+}
+
+function toggleCustomMp3Box() {
+  const val = document.getElementById('adzanSelect').value;
+  document.getElementById('customMp3Box').style.display = (val === 'custom_mp3') ? 'block' : 'none';
+}
+
+function previewAdzanFromPhone() {
+  const type = document.getElementById('adzanSelect').value;
+  if (type === 'off') return;
+  if (type === 'custom_mp3' && cfg.customAdzanAudio) {
+    const p = document.getElementById('phone-preview-player');
+    p.src = cfg.customAdzanAudio;
+    p.play();
+    return;
+  }
+  const ctx = new (window.AudioContext || window.webkitAudioContext)();
+  if (type === 'bedug_chime') {
+    [90, 85, 80, 95, 80].forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, ctx.currentTime + i * 0.45);
+      osc.frequency.exponentialRampToValueAtTime(45, ctx.currentTime + i * 0.45 + 0.4);
+      gain.gain.setValueAtTime(0.6, ctx.currentTime + i * 0.45);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.45 + 0.42);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(ctx.currentTime + i * 0.45);
+      osc.stop(ctx.currentTime + i * 0.45 + 0.45);
+    });
+  } else if (type === 'adzan_merdu') {
+    const notes = [
+      { f: 293.66, d: 0.7 }, { f: 311.13, d: 0.5 }, { f: 369.99, d: 0.9 },
+      { f: 392.00, d: 0.7 }, { f: 440.00, d: 1.1 }, { f: 392.00, d: 0.5 },
+      { f: 369.99, d: 0.6 }, { f: 311.13, d: 0.6 }, { f: 293.66, d: 1.3 }
+    ];
+    let t = ctx.currentTime;
+    notes.forEach(n => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(n.f, t);
+      gain.gain.setValueAtTime(0.01, t);
+      gain.gain.linearRampToValueAtTime(0.38, t + 0.08);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + n.d);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(t); osc.stop(t + n.d + 0.05);
+      t += n.d * 0.92;
+    });
+  } else {
+    [523.25, 659.25, 783.99].forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.frequency.value = freq;
+      osc.type = 'sine';
+      gain.gain.setValueAtTime(0.35, ctx.currentTime + idx * 0.35);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + idx * 0.35 + 0.6);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(ctx.currentTime + idx * 0.35);
+      osc.stop(ctx.currentTime + idx * 0.35 + 0.65);
+    });
+  }
+}
+
+function uploadCustomMp3(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  if (file.size > 1600000) {
+    alert('Ukuran file MP3 terlalu besar! Gunakan potongan adzan maks. 1.5 MB agar cepat dikirim ke TV.');
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = ev => {
+    cfg.customAdzanAudio = ev.target.result;
+    document.getElementById('mp3Status').textContent = `✅ Siap dikirim: ${file.name}`;
+  };
+  reader.readAsDataURL(file);
+}
+
+function compressImage(file, maxW, maxH, square, callback) {
+  const reader = new FileReader();
+  reader.onload = e => {
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      let w = img.width, h = img.height, sx = 0, sy = 0, sw = w, sh = h;
+      if (square) {
+        const min = Math.min(w, h);
+        sx = (w - min) / 2; sy = (h - min) / 2; sw = min; sh = min;
+        canvas.width = maxW; canvas.height = maxH;
+      } else {
+        const ratio = Math.min(maxW / w, maxH / h, 1);
+        canvas.width = Math.round(w * ratio);
+        canvas.height = Math.round(h * ratio);
+      }
+      canvas.getContext('2d').drawImage(img, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+      callback(canvas.toDataURL('image/jpeg', 0.78));
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function uploadProfilePhoto(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  compressImage(file, 220, 220, true, dataUrl => {
+    cfg.photo = dataUrl;
+    document.getElementById('photoPreview').src = dataUrl;
+  });
+}
+
+function removePhoto() {
+  cfg.photo = '';
+  document.getElementById('photoPreview').src = '';
+}
+
+function addSlidePhoto(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  if (!cfg.slides) cfg.slides = [];
+  if (cfg.slides.length >= 6) {
+    alert('Maksimal 6 foto slideshow agar performa STB tetap ringan.');
+    return;
+  }
+  const cap = document.getElementById('slideCaptionInput').value.trim();
+  compressImage(file, 800, 600, false, dataUrl => {
+    cfg.slides.push({ image: dataUrl, caption: cap });
+    document.getElementById('slideCaptionInput').value = '';
+    renderSlides();
+  });
+}
+
+function deleteSlide(idx) {
+  cfg.slides.splice(idx, 1);
+  renderSlides();
+}
+
+function renderSlides() {
+  const container = document.getElementById('slidesList');
+  container.innerHTML = '';
+  (cfg.slides || []).forEach((s, i) => {
+    const div = document.createElement('div');
+    div.className = 'slide-item';
+    div.innerHTML = `<img src="${s.image}"><span>${s.caption || 'Foto #' + (i+1)}</span><button type="button" class="danger" onclick="deleteSlide(${i})">Hapus</button>`;
+    container.appendChild(div);
+  });
+}
+
+async function searchCity() {
+  const q = document.getElementById('cityInput').value.trim();
+  if (!q) return;
+  document.getElementById('cityStatus').textContent = 'Mencari koordinat kota...';
+  try {
+    const res = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=1&language=id`);
+    const data = await res.json();
+    if (data && data.results && data.results.length > 0) {
+      const r = data.results[0];
+      cfg.city = `${r.name}${r.admin1 ? ', ' + r.admin1 : ''}`;
+      cfg.lat = r.latitude;
+      cfg.lon = r.longitude;
+      document.getElementById('cityInput').value = cfg.city;
+      document.getElementById('cityStatus').textContent = `✅ Ditemukan: ${cfg.city} (${cfg.lat}, ${cfg.lon})`;
+    } else {
+      document.getElementById('cityStatus').textContent = '❌ Kota tidak ditemukan.';
+    }
+  } catch (e) {
+    document.getElementById('cityStatus').textContent = '❌ Gagal mencari kota.';
+  }
+}
+
+async function saveToTV() {
+  cfg.ownerName = document.getElementById('ownerName').value.trim();
+  cfg.ownerAddress = document.getElementById('ownerAddress').value.trim();
+  cfg.adzanType = document.getElementById('adzanSelect').value;
+  cfg.theme = document.getElementById('themeSelect').value;
+  cfg.runningText = document.getElementById('runningText').value.trim();
+  const newPass = document.getElementById('newAdminPass').value.trim();
+  if (newPass.length >= 4) {
+    cfg.adminPassword = newPass;
+  }
+
+  try {
+    const res = await fetch('/api/config', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Admin-Pass': authPass
+      },
+      body: JSON.stringify(cfg)
+    });
+    if (res.ok) {
+      authPass = cfg.adminPassword;
+      sessionStorage.setItem('bo_admin_pass', authPass);
+      const toast = document.getElementById('toast');
+      toast.style.display = 'block';
+      setTimeout(() => toast.style.display = 'none', 2500);
+    } else {
+      alert('Sesi login kedaluwarsa, silakan login ulang.');
+    }
+  } catch (e) {
+    alert('Gagal mengirim pengaturan ke TV. Pastikan aplikasi TV terbuka.');
+  }
+}
+
+if (authPass) {
+  document.getElementById('loginScreen').style.display = 'none';
+  document.getElementById('adminPanel').style.display = 'block';
+  loadFromTV();
+}
+</script>
+</body>
+</html>

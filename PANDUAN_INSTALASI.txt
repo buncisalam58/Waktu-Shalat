@@ -1,0 +1,14 @@
+=============================================================
+PANDUAN INSTALASI APK JADWAL SHALAT & CUACA STB (VERSI 2.0)
+=============================================================
+
+FITUR BARU V2.0:
+- Toggle Mode Gelap (Dark Mode) & Mode Terang (Light Mode)
+- Kartu Identitas Profil Rumah (Nama Pemilik Rumah, Alamat Lengkap, & Foto Custom)
+- Unggah Foto Custom langsung dari Galeri atau Flashdisk di STB (otomatis terkompresi & tersimpan permanen)
+- Fullscreen Landscape, Anti-Sleep, Auto-Boot saat STB menyala, & ramah remote D-Pad
+
+CARA BUILD FILE .APK LEWAT GITHUB (2 MENIT TANPA ANDROID STUDIO):
+1. Upload seluruh isi folder ini (termasuk folder .github) ke repository GitHub Anda.
+2. Buka tab "Actions" -> pilih "Build APK Jadwal Shalat STB" -> klik "Run workflow".
+3. Setelah selesai, unduh file "JadwalShalatSTB-v2.0.zip" di bagian Artifacts, ekstrak untuk mengambil "app-debug.apk", lalu salin ke flashdisk dan instal di STB Android.
